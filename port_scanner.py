@@ -10,41 +10,44 @@ def is_valid_ip(ip_address):
 
 def get_open_ports(target, port_range, verbose = False):
     open_ports = []
-    # Check if the target is a string
+
     if isinstance(target, str):
-        try:
-            # Get the IP address of the target
-            ip_address = socket.gethostbyname(target)
-        except socket.gaierror:
-            # If the target is not a valid hostname, return an error
-            if is_valid_ip(target):
-                return "Error: Invalid IP Address"
-            else:
-                return "Error: Invalid hostname"
+        if is_valid_ip(target):
+            ip_address = target
+        else:
+            try:
+                ip_address = socket.gethostbyname(target)
+            except socket.gaierror:
+                if '.' in target and len(target.split('.')) == 4:
+                    return "Error: Invalid IP address"
+                else:
+                    return "Error: Invalid hostname"
     else:
-        # If the target is not a string, return an error
         return "Error: Invalid hostname"
 
-    # Check if the port range is a list
     if isinstance(port_range, list):
-        # Check if the port range is valid
+        # loop through the port range and check if the port is open
         for port in range(port_range[0], port_range[1] + 1):
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(5)
-            if s.connect_ex((ip_address, port)):
-                open_ports.append(port)
-            s.close()
+            try:
+                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                s.settimeout(3)
+                result = s.connect_ex((ip_address, port))
+                if result == 0:
+                    open_ports.append(port)
+                s.close()
+            except Exception as e:
+                s.close()
+                continue
     else:
-        # If the port range is not a list, return an error
         print("Error: Invalid port range")
         return
 
     if verbose:
-        # Try to get hostname for verbose output
         try:
             hostname = socket.gethostbyaddr(ip_address)[0]
             result = f"Open ports for {hostname} ({ip_address})\n"
-        except socket.herror: # If the hostname is not found, return the IP address
+        except socket.herror: 
+            # return the IP address if the hostname is not found
             result = f"Open ports for {ip_address}\n"
         
         result += "PORT     SERVICE\n"
@@ -52,7 +55,7 @@ def get_open_ports(target, port_range, verbose = False):
             service = ports_and_services.get(port, 'unknown')
             result += f"{port:<8} {service}\n"
         
-        return result.rstrip()  # Remove trailing newline
+        return result.rstrip()
 
     return open_ports
 
@@ -80,4 +83,8 @@ def get_open_ports(target, port_range, verbose = False):
 
 # result6 = get_open_ports("192.168.999.1", [80, 85])  # Invalid hostname"
 # print(result6)
+# print("--------------------------------")
+
+# result7 = get_open_ports("209.216.230.240", [440, 445], False)
+# print(result7)
 # print("--------------------------------")
